@@ -1,0 +1,13 @@
+jupyterlab
+ipykernel
+ipywidgets
+datasets
+torch
+torchvision
+torchaudio
+transformers
+huggingface_hub
+peft
+evaluate
+python-dotenv
+scikit-learn
