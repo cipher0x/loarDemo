@@ -24,7 +24,7 @@ def load_trained_model(base_checkpoint, adapter_dir):
     model = PeftModel.from_pretrained(base_model, adapter_dir)
 
     # load the tokenizer saved alongside the adapter
-    tokenizer = AutoTokenizer.from_pretrained(adapter_dir)
+    tokenizer = AutoTokenizer.from_pretrained(base_checkpoint)
 
     return model, tokenizer
 

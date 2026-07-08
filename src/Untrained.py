@@ -1,18 +1,13 @@
 import os
 from dotenv import load_dotenv
-from datasets import load_dataset, DatasetDict, Dataset
 from transformers import (
     AutoTokenizer,
-    AutoConfig,
-    AutoModelForSequenceClassification,
-    DataCollatorWithPadding,
-    TrainingArguments,
-    Trainer)
-from peft import PeftModel, PeftConfig, get_peft_model, LoraConfig
+    AutoModelForSequenceClassification)
 from huggingface_hub import login
-import evaluate
 import torch
-import numpy as np
+
+# project root (parent of this src directory)
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def setup():
@@ -20,20 +15,13 @@ def setup():
     login(token=os.getenv('HF_TOKEN'))
 
 
-def load_data():
-    dataset = load_dataset('shawhin/imdb-truncated')
-    print(dataset)
-
-    # display % of training data with label=1
-    print(np.array(dataset['train']['label']).sum()/len(dataset['train']['label']))
-
-    return dataset
-
-
-def load_model(model_checkpoint):
+def load_model(model_name):
     # define label maps
     id2label = {0: "Negative", 1: "Positive"}
     label2id = {"Negative":0, "Positive":1}
+
+    # load the model from the local baseModels directory
+    model_checkpoint = os.path.join(PROJECT_ROOT, "baseModels", model_name)
 
     # generate classification model from model_checkpoint
     model = AutoModelForSequenceClassification.from_pretrained(
@@ -51,39 +39,16 @@ def load_model(model_checkpoint):
     return model, tokenizer
 
 
-def tokenize_dataset(dataset, tokenizer):
-    def tokenize_function(examples):
-        # extract text
-        text = examples["text"]
+def load_inputs():
+    # load list of inputs from data file
+    input_path = os.path.join(PROJECT_ROOT, "data", "input.txt")
+    with open(input_path, "r") as f:
+        return [line.strip() for line in f if line.strip()]
 
-        #tokenize and truncate text
-        tokenizer.truncation_side = "left"
-        tokenized_inputs = tokenizer(
-            text,
-            return_tensors="np",
-            truncation=True,
-            max_length=512
-        )
 
-        return tokenized_inputs
-
-    # tokenize training and validation datasets
-    tokenized_dataset = dataset.map(tokenize_function, batched=True)
-    return tokenized_dataset
-
-# define an evaluation function to pass into trainer later
-def compute_metrics(p):
-    predictions, labels = p
-    predictions = np.argmax(predictions, axis=1)
-
-    # import accuracy evaluation metric
-    accuracy = evaluate.load("accuracy")
-
-    return {"accuracy": accuracy.compute(predictions=predictions, references=labels)}
-
-def predict_examples(model, tokenizer):
-    # define list of examples
-    text_list = ["It was good.", "Not a fan, don't recommed.", "Better than the first one.", "This is not worth watching even once.", "This one is a pass."]
+def predict_inputs(model, tokenizer):
+    # load list of inputs
+    text_list = load_inputs()
 
     id2label = model.config.id2label
 
@@ -101,14 +66,13 @@ def predict_examples(model, tokenizer):
 
 
 def main():
-    # load the model from the local baseModels directory
-    model_checkpoint = os.path.join("../baseModels", "distilbert-base-uncased")
+    model_name = "distilbert-base-uncased"
 
     setup()
-    model, tokenizer = load_model(model_checkpoint)
+    model, tokenizer = load_model(model_name)
 
-    # predict on example texts with untrained model
-    predict_examples(model, tokenizer)
+    # predict on input texts with untrained model
+    predict_inputs(model, tokenizer)
 
 
 if __name__ == '__main__':
