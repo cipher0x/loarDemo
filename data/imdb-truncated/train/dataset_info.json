@@ -1,0 +1,42 @@
+{
+  "builder_name": "parquet",
+  "citation": "",
+  "config_name": "default",
+  "dataset_name": "imdb-truncated",
+  "dataset_size": 2639780,
+  "description": "",
+  "download_size": 1688812,
+  "features": {
+    "label": {
+      "dtype": "int64",
+      "_type": "Value"
+    },
+    "text": {
+      "dtype": "string",
+      "_type": "Value"
+    }
+  },
+  "homepage": "",
+  "license": "",
+  "size_in_bytes": 4328592,
+  "splits": {
+    "train": {
+      "name": "train",
+      "num_bytes": 1310450,
+      "num_examples": 1000,
+      "dataset_name": "imdb-truncated"
+    },
+    "validation": {
+      "name": "validation",
+      "num_bytes": 1329330,
+      "num_examples": 1000,
+      "dataset_name": "imdb-truncated"
+    }
+  },
+  "version": {
+    "version_str": "0.0.0",
+    "major": 0,
+    "minor": 0,
+    "patch": 0
+  }
+}

@@ -1,14 +1,13 @@
 import os
 from dotenv import load_dotenv
-from datasets import load_dataset, DatasetDict, Dataset
+from datasets import load_dataset, load_from_disk
 from transformers import (
     AutoTokenizer,
-    AutoConfig,
     AutoModelForSequenceClassification,
     DataCollatorWithPadding,
     TrainingArguments,
     Trainer)
-from peft import PeftModel, PeftConfig, get_peft_model, LoraConfig
+from peft import get_peft_model, LoraConfig
 from huggingface_hub import login
 import evaluate
 import torch
@@ -20,7 +19,20 @@ def setup():
 
 
 def load_data():
-    dataset = load_dataset('shawhin/imdb-truncated')
+    # save/load the dataset locally under data/imdb-truncated
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    data_dir = os.path.join(project_root, "data", "imdb-truncated")
+
+    if os.path.isdir(data_dir):
+        # load the previously saved dataset from disk
+        dataset = load_from_disk(data_dir)
+        print(f"Dataset loaded from: {data_dir}")
+    else:
+        # download from the Hugging Face Hub and save locally for reuse
+        dataset = load_dataset('shawhin/imdb-truncated')
+        dataset.save_to_disk(data_dir)
+        print(f"Dataset downloaded and saved to: {data_dir}")
+
     print(dataset)
 
     # display % of training data with label=1
@@ -80,14 +92,22 @@ def compute_metrics(p):
 
     return {"accuracy": accuracy.compute(predictions=predictions, references=labels)}
 
+def load_inputs():
+    # load list of inputs from data file
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    input_path = os.path.join(project_root, "data", "input.txt")
+    with open(input_path, "r") as f:
+        return [line.strip() for line in f if line.strip()]
+
+
 def predict_examples(model, tokenizer):
-    # define list of examples
-    text_list = ["It was good.", "Not a fan, don't recommed.", "Better than the first one.", "This is not worth watching even once.", "This one is a pass."]
+    # load list of examples from data file
+    text_list = load_inputs()
 
     id2label = model.config.id2label
 
-    print("Untrained model predictions:")
-    print("----------------------------")
+    print("Model predictions:")
+    print("------------------")
     for text in text_list:
         # tokenize text
         inputs = tokenizer.encode(text, return_tensors="pt")
@@ -117,8 +137,6 @@ def main():
                              lora_dropout=0.01,
                              target_modules=['q_lin'],
                              modules_to_save=['pre_classifier', 'classifier'])
-
-    peft_config
 
     model = get_peft_model(model, peft_config)
     model.print_trainable_parameters()
